@@ -1,0 +1,165 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import SlotPicker from '../components/SlotPicker.astro';
+import Turnstile from '../components/Turnstile.astro';
+import { db } from '../lib/supabase';
+
+const { data } = await db().from('services').select('id,name,price').eq('active', true).order('price');
+const services = (data ?? []) as { id: string; name: string; price: number }[];
+---
+<AppLayout title="UrbanBoy Barber Studio · Agenda tu cita">
+  <div id="app" class="mx-auto min-h-dvh max-w-md px-5 pb-12 pt-6">
+
+    <!-- Cabecera (solo con sesión) -->
+    <header data-header hidden class="mb-6 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/logo.png" alt="" width="40" height="40" class="size-10 rounded-xl bg-white object-contain p-0.5" />
+        <div>
+          <p class="text-sm font-extrabold leading-tight tracking-wide">URBANBOY</p>
+          <p class="text-[10px] font-medium uppercase tracking-[0.25em] text-ub-sky">Barber Studio</p>
+        </div>
+      </div>
+      <button data-switch hidden class="min-h-10 rounded-full border border-ub-line bg-ub-surface px-4 text-sm font-semibold text-slate-200 active:scale-95">Mi inicio</button>
+    </header>
+
+    <!-- Cargando -->
+    <section data-view="loading" class="grid min-h-[70dvh] place-items-center">
+      <img src="/logo.png" alt="UrbanBoy" width="120" height="120" class="size-28 animate-pulse rounded-3xl bg-white object-contain p-1" />
+    </section>
+
+    <!-- 1 · Teléfono -->
+    <section data-view="identify" hidden class="flex min-h-[85dvh] flex-col justify-center gap-8">
+      <div class="text-center">
+        <img src="/logo.png" alt="UrbanBoy Barber Studio" width="176" height="176" class="mx-auto size-44 rounded-[2rem] bg-white object-contain p-2 shadow-[0_20px_60px_#2572c433]" />
+        <h1 class="mt-7 text-3xl font-extrabold tracking-tight">Agenda tu corte</h1>
+        <p class="mt-2 text-ub-mute">Ingresa tu número de teléfono para continuar.</p>
+      </div>
+      <form data-identify novalidate class="space-y-4">
+        <div>
+          <label for="phone" class="ub-label">Tu número de teléfono</label>
+          <div class="flex gap-2">
+            <span class="grid min-h-12 place-items-center rounded-2xl border border-ub-line bg-ub-surface2 px-4 font-semibold">+503</span>
+            <input id="phone" name="phone" class="ub-input" inputmode="tel" autocomplete="tel-national" placeholder="7000 1234" maxlength="20" />
+          </div>
+        </div>
+        <p data-error role="alert" class="min-h-5 text-sm text-red-300"></p>
+        <button class="ub-btn-primary" data-submit>Continuar</button>
+        <p class="text-center text-xs text-ub-mute">Tu número es tu código: con él reservas, reagendas y acumulas sellos.</p>
+      </form>
+    </section>
+
+    <!-- 2 · Registro (número nuevo) -->
+    <section data-view="register" hidden class="flex min-h-[85dvh] flex-col justify-center gap-6">
+      <div>
+        <h1 class="text-3xl font-extrabold tracking-tight">Casi listo</h1>
+        <p class="mt-2 text-ub-mute">Completa tus datos para crear tu perfil. Solo lo haces una vez.</p>
+      </div>
+      <div class="flex items-center justify-between rounded-2xl border border-ub-line bg-ub-surface px-4 py-3">
+        <span class="font-semibold" data-reg-phone></span>
+        <button type="button" data-change-phone class="text-sm font-semibold text-ub-sky">Cambiar</button>
+      </div>
+      <form data-register novalidate class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label for="first_name" class="ub-label">Nombre</label><input id="first_name" name="first_name" class="ub-input" autocomplete="given-name" maxlength="60" /></div>
+          <div><label for="last_name" class="ub-label">Apellido</label><input id="last_name" name="last_name" class="ub-input" autocomplete="family-name" maxlength="60" /></div>
+        </div>
+        <div><label for="email" class="ub-label">Correo</label><input id="email" name="email" type="email" class="ub-input" autocomplete="email" inputmode="email" maxlength="120" /></div>
+        <p data-error role="alert" class="min-h-5 text-sm text-red-300"></p>
+        <button class="ub-btn-primary" data-submit>Guardar y continuar</button>
+      </form>
+    </section>
+
+    <!-- 3 · Agendar (por pasos) -->
+    <section data-view="book" hidden class="space-y-5">
+      <div data-blocked hidden class="ub-card space-y-2 text-center">
+        <h2 class="text-xl font-bold">Reserva online restringida</h2>
+        <p class="text-sm text-ub-mute">Por ausencias previas no puedes agendar en línea. Contacta al local o realiza un anticipo para volver a reservar.</p>
+      </div>
+
+      <div data-wizard class="space-y-5">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-ub-mute">
+            <button type="button" data-back class="-ml-2 rounded-lg px-2 py-1 font-medium hover:text-white" hidden>← Atrás</button>
+            <span data-step-label class="ml-auto">Paso 1 de 3</span>
+          </div>
+          <div class="flex gap-1.5" aria-hidden="true">
+            <span data-bar class="h-1 flex-1 rounded-full bg-ub-sky"></span>
+            <span data-bar class="h-1 flex-1 rounded-full bg-ub-line"></span>
+            <span data-bar class="h-1 flex-1 rounded-full bg-ub-line"></span>
+          </div>
+        </div>
+
+        <div data-step="1" class="space-y-4">
+          <div><h2 class="text-2xl font-extrabold tracking-tight">¿Qué te hacemos?</h2><p class="text-sm text-ub-mute">Elige tu servicio.</p></div>
+          <div class="space-y-2">
+            {services.map((s) => (
+              <label class="block cursor-pointer">
+                <input type="radio" name="service" value={s.id} data-name={s.name} data-price={s.price} class="peer sr-only" />
+                <span class="flex items-center justify-between rounded-2xl border border-ub-line bg-ub-surface p-4 transition peer-checked:border-ub-sky peer-checked:bg-ub-blue/15 peer-focus-visible:outline-2 peer-focus-visible:outline-ub-sky">
+                  <span class="font-semibold">{s.name}</span>
+                  <span class="text-sm font-semibold text-ub-sky">${Number(s.price).toFixed(2)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <button type="button" data-next="2" class="ub-btn-primary" disabled>Continuar</button>
+        </div>
+
+        <div data-step="2" hidden class="space-y-4">
+          <div><h2 class="text-2xl font-extrabold tracking-tight">Elige día y hora</h2><p class="text-sm text-ub-mute">Bloques de 30 min · en tiempo real.</p></div>
+          <div class="ub-card"><SlotPicker /></div>
+          <button type="button" data-next="3" class="ub-btn-primary" disabled>Continuar</button>
+        </div>
+
+        <div data-step="3" hidden class="space-y-4">
+          <div><h2 class="text-2xl font-extrabold tracking-tight">Confirma tu cita</h2></div>
+          <div class="ub-card space-y-3">
+            <p class="ub-label !mb-0">Resumen</p>
+            <p data-sum-service class="text-xl font-bold"></p>
+            <p data-sum-when class="text-ub-mute"></p>
+            <div class="h-px bg-ub-line"></div>
+            <div class="flex items-center justify-between"><span class="text-ub-mute">Total</span><b data-sum-price class="text-lg"></b></div>
+          </div>
+          <p data-rules class="text-center text-xs text-ub-mute"></p>
+          <p data-error role="alert" class="min-h-5 text-center text-sm text-red-300"></p>
+          <button type="button" data-confirm class="ub-btn-primary">Confirmar reserva</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Inicio (con cita / tarjeta de sellos) -->
+    <section data-view="home" hidden class="space-y-4">
+      <div class="flex items-end justify-between gap-3 pb-1">
+        <div class="min-w-0">
+          <p data-welcome class="text-sm text-ub-mute">Bienvenido de nuevo</p>
+          <h1 data-client-name class="truncate text-3xl font-extrabold tracking-tight"></h1>
+        </div>
+        <span data-cuts class="ub-chip shrink-0 border-ub-sky/40 bg-ub-sky/10 text-ub-sky"></span>
+      </div>
+      <div data-appt class="space-y-3"></div>
+      <div data-loyalty></div>
+      <div class="flex items-center justify-between px-1 pt-2 text-xs text-ub-mute">
+        <span>Tu código: <b data-phone class="text-slate-300"></b></span>
+        <button type="button" data-logout class="font-semibold text-ub-sky">No soy yo</button>
+      </div>
+    </section>
+
+    <Turnstile />
+  </div>
+
+  <!-- Aviso flotante -->
+  <div data-toast hidden role="status" aria-live="polite" class="fixed inset-x-4 top-4 z-50 mx-auto w-fit max-w-[92vw] rounded-2xl border border-ub-line bg-ub-surface2 px-4 py-2.5 text-center text-sm font-medium shadow-xl"></div>
+
+  <!-- Hoja inferior -->
+  <div data-sheet hidden class="fixed inset-0 z-40" role="dialog" aria-modal="true">
+    <div data-sheet-close class="sheet-backdrop absolute inset-0 bg-black/70"></div>
+    <div class="sheet-panel absolute inset-x-0 bottom-0 mx-auto max-h-[92dvh] max-w-md overflow-y-auto rounded-t-[2rem] border-t border-ub-line bg-ub-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-ub-line"></div>
+      <div data-sheet-body></div>
+    </div>
+  </div>
+</AppLayout>
+
+<script>
+  import '../scripts/app';
+</script>

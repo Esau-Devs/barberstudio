@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #05080f;
+  --color-navy: #0b1120;
+  --color-navy-2: #111a2e;
+  --color-line: #1c2740;
+  --color-electric: #2563eb;
+  --color-electric-hi: #3b82f6;
+  --color-muted: #8a97b2;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html { color-scheme: dark; }
+body { @apply bg-ink text-slate-100 antialiased; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-navy p-5 sm:p-6; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition
+    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-hi disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-hi disabled:cursor-not-allowed disabled:opacity-50 bg-electric text-white hover:bg-electric-hi; }
+  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-hi disabled:cursor-not-allowed disabled:opacity-50 border border-line bg-navy-2 text-slate-200 hover:border-electric/60; }
+  .btn-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-hi disabled:cursor-not-allowed disabled:opacity-50 border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20; }
+  .input { @apply min-h-11 w-full rounded-xl border border-line bg-ink px-3 text-sm text-slate-100 placeholder:text-muted
+    focus:border-electric focus:outline-none focus:ring-2 focus:ring-electric/30; }
+  .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted; }
+  .chip { @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium; }
+}
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet-panel { animation: sheet-up .22s cubic-bezier(.2,.8,.2,1); }
+.sheet-backdrop { animation: fade-in .2s ease-out; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.safe-b { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { .sheet-panel, .sheet-backdrop { animation: none; } }
+
+/* ===== UrbanBoy (solo lado cliente; el admin sigue con su paleta) ===== */
+@theme {
+  --color-ub-ink: #050a16;
+  --color-ub-surface: #0a1426;
+  --color-ub-surface2: #101d36;
+  --color-ub-line: #1b2c4d;
+  --color-ub-blue: #2572c4;
+  --color-ub-sky: #5aa9f0;
+  --color-ub-mute: #8fa0bf;
+}
+body.ub { background-color: var(--color-ub-ink); }
+
+@keyframes view-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.view-in { animation: view-in .28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .view-in { animation: none; } }
+
+@layer components {
+  .ub-card { @apply rounded-3xl border border-ub-line bg-ub-surface p-5; }
+  .ub-label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-widest text-ub-mute; }
+  .ub-input { @apply min-h-12 w-full rounded-2xl border border-ub-line bg-ub-ink px-4 text-base text-slate-100 placeholder:text-ub-mute/70 focus:border-ub-sky focus:outline-none focus:ring-2 focus:ring-ub-sky/30; }
+  .ub-btn-primary { @apply inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ub-blue px-5 text-base font-bold text-white transition hover:brightness-110 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ub-sky disabled:cursor-not-allowed disabled:opacity-40; }
+  .ub-btn-ghost { @apply inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-ub-line bg-ub-surface2 px-5 text-base font-semibold text-slate-100 transition active:scale-[.98] hover:border-ub-sky/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ub-sky disabled:cursor-not-allowed disabled:opacity-40; }
+  .ub-btn-danger { @apply inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-red-400/30 bg-red-500/10 px-5 text-base font-semibold text-red-300 transition active:scale-[.98] hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40; }
+  .ub-chip { @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold; }
+}

@@ -1,0 +1,189 @@
+---
+import Turnstile from './Turnstile.astro';
+import SlotPicker from './SlotPicker.astro';
+interface Props { services: { id: string; name: string; price: number }[] }
+const { services } = Astro.props;
+---
+<section id="booking" class="space-y-5">
+  <!-- Progreso -->
+  <div data-progress class="space-y-2">
+    <div class="flex items-center justify-between text-xs text-muted">
+      <button type="button" data-back class="-ml-2 rounded-lg px-2 py-1 hover:text-white" hidden>← Atrás</button>
+      <span data-step-label class="ml-auto">Paso 1 de 3</span>
+    </div>
+    <div class="flex gap-1.5" aria-hidden="true">
+      <span data-bar class="h-1 flex-1 rounded-full bg-electric"></span>
+      <span data-bar class="h-1 flex-1 rounded-full bg-line"></span>
+      <span data-bar class="h-1 flex-1 rounded-full bg-line"></span>
+    </div>
+  </div>
+
+  <!-- PASO 1: servicio -->
+  <div data-step="1" class="space-y-4">
+    <div><h2 class="text-xl font-bold">¿Qué te hacemos hoy?</h2><p class="text-sm text-muted">Elige un servicio.</p></div>
+    <div class="space-y-2">
+      {services.map((s) => (
+        <label class="block cursor-pointer">
+          <input type="radio" name="service" value={s.id} data-name={s.name} data-price={s.price} class="peer sr-only" />
+          <span class="flex items-center justify-between rounded-2xl border border-line bg-navy p-4 transition peer-checked:border-electric peer-checked:bg-electric/10 peer-focus-visible:outline-2 peer-focus-visible:outline-electric-hi">
+            <span class="font-semibold">{s.name}</span>
+            <span class="text-sm text-muted">${Number(s.price).toFixed(2)}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+    <button type="button" data-next="2" class="btn-primary w-full" disabled>Continuar</button>
+  </div>
+
+  <!-- PASO 2: día y hora -->
+  <div data-step="2" hidden class="space-y-4">
+    <div><h2 class="text-xl font-bold">Elige día y hora</h2><p class="text-sm text-muted">Bloques de 30 min · disponibilidad en tiempo real.</p></div>
+    <div class="card"><SlotPicker /></div>
+    <button type="button" data-next="3" class="btn-primary w-full" disabled>Continuar</button>
+  </div>
+
+  <!-- PASO 3: datos y confirmación -->
+  <form data-step="3" hidden novalidate class="space-y-4">
+    <div><h2 class="text-xl font-bold">Tus datos</h2></div>
+    <div data-summary class="rounded-2xl border border-line bg-navy-2 p-4 text-sm"></div>
+
+    <div class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-navy p-1" role="tablist">
+      <button type="button" data-mode="new" role="tab" aria-selected="true" class="min-h-10 rounded-lg bg-electric text-sm font-semibold text-white">Soy nuevo</button>
+      <button type="button" data-mode="code" role="tab" aria-selected="false" class="min-h-10 rounded-lg text-sm font-semibold text-muted">Ya tengo código</button>
+    </div>
+
+    <div data-panel="new" class="space-y-3">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div><label class="label" for="first_name">Nombre</label><input class="input" id="first_name" name="first_name" autocomplete="given-name" maxlength="60" /></div>
+        <div><label class="label" for="last_name">Apellido</label><input class="input" id="last_name" name="last_name" autocomplete="family-name" maxlength="60" /></div>
+      </div>
+      <div><label class="label" for="email">Correo</label><input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" /></div>
+      <div><label class="label" for="phone">Teléfono</label><input class="input" id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="7000 0000" maxlength="25" /></div>
+    </div>
+
+    <div data-panel="code" hidden class="space-y-3">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div><label class="label" for="client_code">Código de cliente</label><input class="input uppercase" id="client_code" name="client_code" placeholder="BRB-XXXX" maxlength="8" autocapitalize="characters" /></div>
+        <div><label class="label" for="code_email">Correo registrado</label><input class="input" id="code_email" name="code_email" type="email" autocomplete="email" maxlength="120" /></div>
+      </div>
+    </div>
+
+    <div class="absolute -left-[9999px]" aria-hidden="true"><label>No lo llenes<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+    <Turnstile />
+    <p data-error role="alert" class="min-h-5 text-sm text-red-300"></p>
+    <button type="submit" data-submit class="btn-primary w-full">Confirmar reserva</button>
+  </form>
+
+  <!-- ÉXITO -->
+  <div data-step="done" hidden class="space-y-5 py-4 text-center">
+    <span class="mx-auto grid size-16 place-items-center rounded-full bg-electric/15 text-electric-hi">
+      <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+    </span>
+    <div><h2 class="text-2xl font-extrabold">¡Listo!</h2><p data-done-when class="mt-1 capitalize text-muted"></p></div>
+    <div class="card text-left">
+      <p class="label">Tu código de cliente</p>
+      <p data-done-code class="text-2xl font-extrabold tracking-widest"></p>
+      <p class="mt-1 text-xs text-muted">Guárdalo: te sirve para tu tarjeta de fidelidad y próximas reservas.</p>
+    </div>
+    <div class="flex flex-col gap-2">
+      <a data-done-manage href="#" class="btn-primary">Reagendar o cancelar</a>
+      <a href="/fidelidad" class="btn-ghost">Mi tarjeta de fidelidad</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { api, $, $$, setBusy } from '../scripts/api';
+  import { takeToken } from '../scripts/turnstile';
+  import { mountSlotPicker, type Selection } from '../scripts/slots';
+
+  const root = document.getElementById('booking')!;
+  const form = $<HTMLFormElement>(root, '[data-step="3"]');
+  const errEl = $(root, '[data-error]');
+  const submit = $<HTMLButtonElement>(root, '[data-submit]');
+  const backBtn = $<HTMLButtonElement>(root, '[data-back]');
+  let mode: 'new' | 'code' = 'new';
+  let selection: Selection = null;
+  let step = 1;
+
+  const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const service = () => root.querySelector<HTMLInputElement>('input[name="service"]:checked');
+  const fmtDate = (d: string) => new Intl.DateTimeFormat('es-SV', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+  const fmtTime = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; };
+
+  function go(n: number) {
+    step = n;
+    $$(root, '[data-step]').forEach((el) => (el.hidden = el.dataset.step !== String(n)));
+    const wizard = n <= 3;
+    $(root, '[data-progress]').hidden = !wizard;
+    backBtn.hidden = n === 1;
+    $(root, '[data-step-label]').textContent = `Paso ${n} de 3`;
+    $$(root, '[data-bar]').forEach((b, i) => (b.className = `h-1 flex-1 rounded-full ${i < n ? 'bg-electric' : 'bg-line'}`));
+    if (n === 3 && selection) {
+      const s = service()!;
+      $(root, '[data-summary]').innerHTML = `<p class="font-semibold">${s.dataset.name} · $${Number(s.dataset.price).toFixed(2)}</p><p class="capitalize text-muted">${fmtDate(selection.date)} · ${fmtTime(selection.time)}</p>`;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  backBtn.addEventListener('click', () => go(step - 1));
+
+  const next1 = $<HTMLButtonElement>(root, '[data-step="1"] [data-next]');
+  const next2 = $<HTMLButtonElement>(root, '[data-step="2"] [data-next]');
+  $$(root, 'input[name="service"]').forEach((r) => r.addEventListener('change', () => { next1.disabled = false; }));
+  next1.addEventListener('click', () => go(2));
+  next2.addEventListener('click', () => go(3));
+
+  const picker = mountSlotPicker($(root, '[data-slot-picker]'), (s) => { selection = s; next2.disabled = !s; });
+
+  $$(root, '[data-mode]').forEach((b) =>
+    b.addEventListener('click', () => {
+      mode = b.dataset.mode as 'new' | 'code';
+      $$(root, '[data-mode]').forEach((x) => {
+        const on = x === b;
+        x.setAttribute('aria-selected', String(on));
+        x.className = `min-h-10 rounded-lg text-sm font-semibold ${on ? 'bg-electric text-white' : 'text-muted'}`;
+      });
+      $(root, '[data-panel="new"]').hidden = mode !== 'new';
+      $(root, '[data-panel="code"]').hidden = mode !== 'code';
+      errEl.textContent = '';
+    }),
+  );
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('brb_client') ?? 'null');
+    if (saved?.code) {
+      (form.elements.namedItem('client_code') as HTMLInputElement).value = saved.code;
+      (form.elements.namedItem('code_email') as HTMLInputElement).value = saved.email ?? '';
+      $<HTMLButtonElement>(root, '[data-mode="code"]').click();
+    }
+  } catch { /* sin storage */ }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.textContent = '';
+    if (!selection || !service()) return (errEl.textContent = 'Falta elegir servicio, día y hora.');
+
+    const body: Record<string, unknown> = { service_id: service()!.value, date: selection.date, time: selection.time, website: val('website') };
+    if (mode === 'new') Object.assign(body, { first_name: val('first_name'), last_name: val('last_name'), email: val('email'), phone: val('phone') });
+    else Object.assign(body, { client_code: val('client_code'), email: val('code_email') });
+
+    setBusy(submit, true, 'Reservando…');
+    try { body.turnstile_token = await takeToken(); }
+    catch { setBusy(submit, false, 'Confirmar reserva'); return (errEl.textContent = 'No pudimos verificar que eres una persona. Recarga la página.'); }
+
+    const r = await api('/api/book', 'POST', body);
+    setBusy(submit, false, 'Confirmar reserva');
+    if (!r.ok) {
+      errEl.textContent = r.data.message ?? 'No se pudo reservar.';
+      if (['SLOT_TAKEN', 'SLOT_INVALID'].includes(r.data.code)) { picker.reset(); go(2); }
+      return;
+    }
+    const d = r.data;
+    $(root, '[data-done-when]').textContent = d.when;
+    $(root, '[data-done-code]').textContent = d.client_code;
+    $<HTMLAnchorElement>(root, '[data-done-manage]').href = `/cita/${d.manage_token}`;
+    try { localStorage.setItem('brb_client', JSON.stringify({ code: d.client_code, email: String(body.email) })); } catch {}
+    go(4 as number); // 4 = pantalla final
+    $$(root, '[data-step]').forEach((el) => (el.hidden = el.dataset.step !== 'done'));
+  });
+</script>

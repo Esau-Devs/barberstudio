@@ -1,0 +1,40 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Turnstile from '../../components/Turnstile.astro';
+import { getAdmin } from '../../lib/admin-auth';
+if (await getAdmin(Astro.cookies)) return Astro.redirect('/admin');
+---
+<Layout title="Acceso · Panel" noindex nav={false}>
+  <main class="mx-auto grid min-h-dvh max-w-sm place-items-center px-4">
+    <form id="login" class="card w-full space-y-4" novalidate>
+      <div>
+        <p class="text-xs font-extrabold tracking-[0.2em] text-electric-hi">BARBERÍA</p>
+        <h1 class="mt-1 text-xl font-bold">Panel de administración</h1>
+      </div>
+      <div><label class="label" for="a_email">Correo</label><input id="a_email" name="email" type="email" class="input" autocomplete="username" required /></div>
+      <div><label class="label" for="a_pass">Contraseña</label><input id="a_pass" name="password" type="password" class="input" autocomplete="current-password" required /></div>
+      <Turnstile />
+      <p data-error role="alert" class="min-h-5 text-sm text-red-300"></p>
+      <button class="btn-primary w-full">Entrar</button>
+    </form>
+  </main>
+</Layout>
+<script>
+  import { api, setBusy } from '../../scripts/api';
+  import { takeToken } from '../../scripts/turnstile';
+  const form = document.getElementById('login') as HTMLFormElement;
+  const err = form.querySelector('[data-error]')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const btn = form.querySelector('button')!;
+    setBusy(btn, true);
+    const get = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value;
+    let t = '';
+    try { t = await takeToken(); } catch { setBusy(btn, false); err.textContent = 'No pudimos verificar el captcha. Recarga.'; return; }
+    const r = await api('/api/admin/login', 'POST', { email: get('email').trim(), password: get('password'), turnstile_token: t });
+    if (r.ok) return (location.href = '/admin');
+    setBusy(btn, false);
+    err.textContent = r.data.message ?? 'No se pudo iniciar sesión.';
+  });
+</script>

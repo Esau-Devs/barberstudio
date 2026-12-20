@@ -1,0 +1,27 @@
+---
+---
+<section id="manage-entry" class="card">
+  <h2 class="text-base font-semibold">Gestionar mi cita</h2>
+  <p class="mt-1 text-sm text-muted">Reagenda o cancela con tu código de cliente y tu token privado (o usa el enlace del correo).</p>
+  <form data-manage class="mt-3 grid gap-3 sm:grid-cols-[1fr_2fr_auto]" novalidate>
+    <input class="input uppercase" name="code" placeholder="BRB-XXXX" maxlength="8" aria-label="Código de cliente" autocapitalize="characters" />
+    <input class="input" name="token" placeholder="Token de tu cita" maxlength="40" aria-label="Token de gestión" autocomplete="off" />
+    <button class="btn-ghost">Entrar</button>
+  </form>
+  <p data-manage-error role="alert" class="mt-2 min-h-4 text-sm text-red-300"></p>
+</section>
+<script>
+  import { api, $, setBusy } from '../scripts/api';
+  const root = document.getElementById('manage-entry')!;
+  const form = $<HTMLFormElement>(root, '[data-manage]');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button')!;
+    const get = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+    setBusy(btn, true);
+    const r = await api('/api/manage-lookup', 'POST', { client_code: get('code'), manage_token: get('token') });
+    setBusy(btn, false);
+    if (r.ok) location.href = r.data.url;
+    else $(root, '[data-manage-error]').textContent = r.data.message ?? 'Datos incorrectos.';
+  });
+</script>

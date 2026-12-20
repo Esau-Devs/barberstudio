@@ -1,0 +1,5 @@
+---
+// El QR del mostrador apunta aquí: se redirige al inicio, que sella automáticamente al cliente identificado.
+const t = Astro.url.searchParams.get('t') ?? '';
+return Astro.redirect(t ? `/?t=${encodeURIComponent(t)}` : '/');
+---

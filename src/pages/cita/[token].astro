@@ -1,0 +1,127 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SlotPicker from '../../components/SlotPicker.astro';
+import { apptByToken } from '../../lib/clients';
+import { getSettings } from '../../lib/supabase';
+import { uuidSchema } from '../../lib/validation';
+import { dateLabel, hhmm, slotLabel, slotStartMs } from '../../lib/time';
+
+const token = Astro.params.token ?? '';
+const appt = uuidSchema.safeParse(token).success ? await apptByToken(token) : null;
+if (!appt || appt.kind !== 'online') Astro.response.status = 404;
+
+const s = appt ? await getSettings() : null;
+const time = appt ? hhmm(appt.time_slot) : '';
+const hoursLeft = appt && s ? (slotStartMs(appt.appointment_date, time, s.timezone) - Date.now()) / 3_600_000 : 0;
+const tooLate = !!s && hoursLeft < s.min_reschedule_hours;
+const left = appt && s ? Math.max(0, s.max_reschedules - appt.reschedule_count) : 0;
+const active = appt?.status === 'confirmed';
+
+const STATUS: Record<string, [string, string]> = {
+  confirmed: ['Confirmada', 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'],
+  unverified: ['Pendiente de verificar', 'border-amber-500/40 bg-amber-500/10 text-amber-300'],
+  completed: ['Completada', 'border-electric/40 bg-electric/10 text-electric-hi'],
+  cancelled: ['Cancelada', 'border-line bg-navy-2 text-muted'],
+  no_show: ['No asististe', 'border-red-500/40 bg-red-500/10 text-red-300'],
+};
+const [statusLabel, statusClass] = STATUS[appt?.status ?? 'cancelled'] ?? STATUS.cancelled;
+---
+<Layout title="Mi cita · Barbería" noindex>
+  <main class="mx-auto max-w-xl space-y-4 px-4 py-8">
+    {!appt || appt.kind !== 'online' ? (
+      <div class="card text-center">
+        <h1 class="text-lg font-semibold">No encontramos esa cita</h1>
+        <p class="mt-1 text-sm text-muted">Revisa el enlace que te enviamos por correo.</p>
+        <a href="/" class="btn-primary mt-4">Volver al inicio</a>
+      </div>
+    ) : (
+      <div id="manage" data-token={token} data-date={appt.appointment_date} data-time={time} class="space-y-4">
+        <div class="card space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-widest text-muted">Hola, {appt.clients?.first_name}</p>
+              <h1 class="mt-1 text-xl font-bold capitalize">{dateLabel(appt.appointment_date)}</h1>
+              <p class="text-2xl font-extrabold text-white">{slotLabel(time)}</p>
+            </div>
+            <span class={`chip ${statusClass}`}>{statusLabel}</span>
+          </div>
+          <dl class="grid grid-cols-2 gap-3 text-sm">
+            <div><dt class="label">Servicio</dt><dd>{appt.services?.name}</dd></div>
+            <div><dt class="label">Código de cliente</dt><dd class="font-semibold tracking-widest">{appt.clients?.client_code}</dd></div>
+            <div><dt class="label">Reagendaciones</dt><dd>{left} de {s!.max_reschedules} disponibles</dd></div>
+          </dl>
+        </div>
+
+        {active && !tooLate && (
+          <div class="card space-y-4">
+            <div class="flex flex-wrap gap-2">
+              {left > 0 && <button data-open-resched class="btn-primary flex-1">Reagendar</button>}
+              <button data-cancel class="btn-danger flex-1">Cancelar cita</button>
+            </div>
+            {left === 0 && <p class="text-sm text-amber-300">Ya usaste tus reagendaciones online. Para otro cambio contacta al local.</p>}
+            <div data-resched hidden class="space-y-4 border-t border-line pt-4">
+              <SlotPicker />
+              <p data-msg role="alert" class="min-h-5 text-sm text-red-300"></p>
+              <button data-confirm-resched disabled class="btn-primary w-full">Confirmar nuevo horario</button>
+            </div>
+            <p data-msg-top role="alert" class="min-h-4 text-sm text-red-300"></p>
+          </div>
+        )}
+        {active && tooLate && (
+          <div class="card text-sm text-amber-300">
+            Faltan menos de {s!.min_reschedule_hours} horas para tu cita, por lo que ya no se puede reagendar ni cancelar en línea. Si necesitas un cambio, contacta directamente al local.
+          </div>
+        )}
+        {appt.status === 'unverified' && (
+          <div class="card text-sm text-amber-300">Esta reserva aún no está verificada. Ingresa el código que enviamos a tu correo desde la página de reserva, o espera a que el horario se libere.</div>
+        )}
+        {['cancelled', 'no_show'].includes(appt.status) && <a href="/" class="btn-primary w-full">Reservar otra cita</a>}
+      </div>
+    )}
+  </main>
+</Layout>
+
+<script>
+  import { api, $, setBusy } from '../../scripts/api';
+  import { mountSlotPicker, type Selection } from '../../scripts/slots';
+
+  const root = document.getElementById('manage');
+  if (root) {
+    const token = root.dataset.token!;
+    let sel: Selection = null;
+    const confirmBtn = root.querySelector<HTMLButtonElement>('[data-confirm-resched]');
+    const picker = root.querySelector<HTMLElement>('[data-slot-picker]');
+    let mounted = false;
+
+    root.querySelector('[data-open-resched]')?.addEventListener('click', () => {
+      const panel = $(root, '[data-resched]');
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden && !mounted && picker) {
+        mounted = true;
+        mountSlotPicker(picker, (s) => {
+          sel = s && !(s.date === root.dataset.date && s.time === root.dataset.time) ? s : null;
+          if (confirmBtn) confirmBtn.disabled = !sel;
+        });
+      }
+    });
+
+    confirmBtn?.addEventListener('click', async () => {
+      if (!sel) return;
+      setBusy(confirmBtn, true, 'Guardando…');
+      const r = await api('/api/reschedule', 'POST', { manage_token: token, date: sel.date, time: sel.time });
+      if (r.ok) return location.reload();
+      setBusy(confirmBtn, false, 'Confirmar nuevo horario');
+      $(root, '[data-msg]').textContent = r.data.message ?? 'No se pudo reagendar.';
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-cancel]')?.addEventListener('click', async (e) => {
+      if (!confirm('¿Seguro que quieres cancelar tu cita?')) return;
+      const btn = e.currentTarget as HTMLButtonElement;
+      setBusy(btn, true);
+      const r = await api('/api/cancel', 'POST', { manage_token: token });
+      if (r.ok) return location.reload();
+      setBusy(btn, false);
+      $(root, '[data-msg-top]').textContent = r.data.message ?? 'No se pudo cancelar.';
+    });
+  }
+</script>
